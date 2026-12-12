@@ -40,14 +40,25 @@ public class UserController {
     // ==========================================
 
     @PostMapping("/register")
-    public ResponseEntity<String> registerUser(
+    public ResponseEntity<?> registerUser(
             @RequestBody UserRegistrationDto dto) {
 
-        userService.registerUser(dto);
+        try {
+            userService.registerUser(dto);
 
-        return ResponseEntity.ok(
-                "User registered successfully!"
-        );
+            return ResponseEntity.ok(
+                    "User registered successfully!"
+            );
+
+        } catch (RuntimeException e) {
+            String msg = "Email already registered".equals(e.getMessage())
+                    ? "This email is already registered. Please login."
+                    : "Unable to create account. Please try again.";
+
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", msg));
+        }
     }
 
     // ==========================================

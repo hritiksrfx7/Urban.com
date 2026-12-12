@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
@@ -82,7 +81,7 @@ const Signup = () => {
       // Navigate to login after successful registration
       navigate('/login')
     } catch (err) {
-      setError("Unable to create account. Please try again.");
+      setError(err.response?.data?.message || "Unable to create account. Please try again.");
     } finally {
       setLoading(false);
     }
