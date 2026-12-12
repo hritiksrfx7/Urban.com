@@ -1,9 +1,10 @@
-
 package com.urbancare.controller;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -54,13 +55,20 @@ public class UserController {
     // ==========================================
 
     @PostMapping("/login")
-    public ResponseEntity<UserLoginResponseDto> loginUser(
+    public ResponseEntity<?> loginUser(
             @RequestBody UserLoginDto dto) {
 
-        UserLoginResponseDto response =
-                userService.loginUser(dto);
+        try {
+            UserLoginResponseDto response =
+                    userService.loginUser(dto);
 
-        return ResponseEntity.ok(response);
+            return ResponseEntity.ok(response);
+
+        } catch (RuntimeException e) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Invalid email or password"));
+        }
     }
 
     // ==========================================
@@ -136,7 +144,9 @@ public class UserController {
         return ResponseEntity.ok(imageUrl);
     }
 
-   
+    // ==========================================
+    // 7. GET ALL USERS (ADMIN)
+    // ==========================================
 
     @GetMapping("/all")
     @PreAuthorize("hasRole('ADMIN')")

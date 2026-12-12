@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import SignBG from "../assets/Login signup/signup.png";
@@ -64,7 +63,10 @@ const Login = () => {
       }
      
     } catch (err) {
-      setError("Unable to connect. Please try again.");
+      setError(
+        err.response?.data?.message ||
+          "Unable to connect. Please try again."
+      );
     } finally {
       setLoading(false);
     }
