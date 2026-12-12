@@ -1,13 +1,7 @@
-
 package com.urbancare.service;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,16 +30,21 @@ public class UserService {
     @Autowired
     private JwtService jwtService;
 
+    @Autowired
+    private FileStorageService fileStorageService;
+
     // REGISTER USER - DTO
     public User registerUser(UserRegistrationDto dto) {
 
-        if (userRepository.findByEmail(dto.getEmail()).isPresent()) {
+        String email = dto.getEmail().trim().toLowerCase();
+
+        if (userRepository.findByEmail(email).isPresent()) {
             throw new RuntimeException("Email already registered");
         }
 
         User user = new User();
         user.setFullName(dto.getFullName());
-        user.setEmail(dto.getEmail().trim().toLowerCase());
+        user.setEmail(email);
         user.setMobile(dto.getMobile());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setRole("CUSTOMER");
@@ -304,32 +303,7 @@ public class UserService {
             throw new RuntimeException("Only image files are allowed");
         }
 
-        String originalName = file.getOriginalFilename();
-        String extension = "";
-
-        if (originalName != null && originalName.contains(".")) {
-            extension = originalName.substring(
-                    originalName.lastIndexOf(".")
-            );
-        }
-
-        String fileName = UUID.randomUUID() + extension;
-
-        Path uploadPath = Paths.get("uploads/admins")
-                .toAbsolutePath()
-                .normalize();
-
-        Files.createDirectories(uploadPath);
-
-        Path filePath = uploadPath.resolve(fileName);
-
-        Files.copy(
-                file.getInputStream(),
-                filePath,
-                StandardCopyOption.REPLACE_EXISTING
-        );
-
-        String imageUrl = "/uploads/admins/" + fileName;
+        String imageUrl = fileStorageService.saveImage(file);
 
         user.setProfileImage(imageUrl);
         userRepository.save(user);

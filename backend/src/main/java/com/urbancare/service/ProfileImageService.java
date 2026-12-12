@@ -1,11 +1,6 @@
-
-
 package com.urbancare.service;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,10 +13,12 @@ public class ProfileImageService {
 
     private final UserRepository userRepository;
 
-    private final Path uploadPath = Path.of("uploads", "profiles");
+    private final FileStorageService fileStorageService;
 
-    public ProfileImageService(UserRepository userRepository) {
+    public ProfileImageService(UserRepository userRepository,
+                               FileStorageService fileStorageService) {
         this.userRepository = userRepository;
+        this.fileStorageService = fileStorageService;
     }
 
     public String uploadProfileImage(Long userId, MultipartFile file)
@@ -39,23 +36,7 @@ public class ProfileImageService {
             throw new RuntimeException("Only image files are allowed");
         }
 
-        Files.createDirectories(uploadPath);
-
-        String originalName = file.getOriginalFilename();
-        String extension = "";
-
-        if (originalName != null && originalName.contains(".")) {
-            extension = originalName.substring(originalName.lastIndexOf("."));
-        }
-
-        String fileName = UUID.randomUUID() + extension;
-
-        Path filePath = uploadPath.resolve(fileName);
-
-        Files.copy(file.getInputStream(), filePath);
-      
-
-        String imageUrl = "/uploads/profiles/" + fileName;
+        String imageUrl = fileStorageService.saveImage(file);
 
         user.setProfileImage(imageUrl);
         userRepository.save(user);
@@ -63,10 +44,3 @@ public class ProfileImageService {
         return imageUrl;
     }
 }
-
-
-
-
-
-
-

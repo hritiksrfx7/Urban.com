@@ -1,13 +1,8 @@
-
 package com.urbancare.controller;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,15 +13,19 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.urbancare.entity.Service;
 import com.urbancare.repository.ServiceRepository;
+import com.urbancare.service.FileStorageService;
 
 @RestController
 @RequestMapping("/api/services")
 public class ServiceController {
 
     private final ServiceRepository serviceRepository;
+    private final FileStorageService fileStorageService;
 
-    public ServiceController(ServiceRepository serviceRepository) {
+    public ServiceController(ServiceRepository serviceRepository,
+                             FileStorageService fileStorageService) {
         this.serviceRepository = serviceRepository;
+        this.fileStorageService = fileStorageService;
     }
 
     // Get all services
@@ -137,18 +136,8 @@ public class ServiceController {
             throw new IllegalArgumentException("Unsupported image format.");
         }
 
-        Path uploadPath = Paths.get("uploads/services")
-                .toAbsolutePath()
-                .normalize();
+        String imageUrl = fileStorageService.saveImage(file);
 
-        Files.createDirectories(uploadPath);
-
-        String fileName = UUID.randomUUID() + extension;
-
-        Path filePath = uploadPath.resolve(fileName);
-
-        Files.copy(file.getInputStream(), filePath);
-
-        return Map.of("imageUrl", "/uploads/services/" + fileName);
+        return Map.of("imageUrl", imageUrl);
     }
 }
