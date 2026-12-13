@@ -1,4 +1,3 @@
-
 package com.urbancare.controller;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -17,6 +16,7 @@ import com.urbancare.entity.ChatMessage;
 import com.urbancare.entity.User;
 import com.urbancare.repository.UserRepository;
 import com.urbancare.service.ChatMessageService;
+import com.urbancare.service.NotificationService;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -24,12 +24,30 @@ public class ChatMessageController {
 
     private final ChatMessageService chatMessageService;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ChatMessageController(
             ChatMessageService chatMessageService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            NotificationService notificationService) {
         this.chatMessageService = chatMessageService;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
+    }
+
+    // Returns the id of the support admin (customer chat uses this)
+    @GetMapping("/admin")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> getSupportAdmin() {
+
+        List<User> admins = userRepository.findByRole("ADMIN");
+
+        if (admins.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No admin available"));
+        }
+
+        return ResponseEntity.ok(Map.of("id", admins.get(0).getId()));
     }
 
     // Send message
@@ -61,6 +79,21 @@ public class ChatMessageController {
 
         ChatMessage savedMessage =
                 chatMessageService.sendMessage(chatMessage);
+
+        // Notify the receiver (bell icon)
+        boolean senderIsAdmin = "ADMIN".equals(sender.getRole());
+
+        String senderName = senderIsAdmin
+                ? "UrbanCare Support"
+                : (sender.getFullName() == null ? "Customer" : sender.getFullName());
+
+        notificationService.create(
+                receiver.getId(),
+                "CHAT",
+                "New message from " + senderName,
+                savedMessage.getMessage(),
+                senderIsAdmin ? "/chat" : "/admin/admin-messages"
+        );
 
         return ResponseEntity.ok(savedMessage);
     }

@@ -1,8 +1,8 @@
-
 import axios from 'axios';
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE } from "../config";
+import NotificationBell from "./NotificationBell";
 
 
 const Navbar = () => {
@@ -336,6 +336,26 @@ const Navbar = () => {
               Bookings
             </Link>
 
+            {/* Chat link (customers only) */}
+            {loggedInUser?.role === "CUSTOMER" && (
+              <Link
+                to='/chat'
+                className={`hidden sm:block px-3 sm:px-4 py-2
+                rounded-xl text-sm font-medium
+                transition-all duration-300
+                ${
+                  scroll
+                    ? "text-gray-300 hover:bg-white/10 hover:text-white"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                }`}
+              >
+                Chat
+              </Link>
+            )}
+
+            {/* Notification bell */}
+            {loggedInUser && <NotificationBell scroll={scroll} />}
+
             {/* Logged In User */}
             {loggedInUser ? (
 
@@ -405,6 +425,26 @@ const Navbar = () => {
                     >
                       My Profile
                     </Link>
+
+                    {loggedInUser?.role === "CUSTOMER" && (
+                      <Link
+                        to="/chat"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="block rounded-lg px-4 py-3 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        Messages
+                      </Link>
+                    )}
+
+                    {loggedInUser?.role === "ADMIN" && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="block rounded-lg px-4 py-3 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        Admin Panel
+                      </Link>
+                    )}
 
                     <button
                       type="button"

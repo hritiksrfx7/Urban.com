@@ -6,6 +6,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -14,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final ObjectProvider<JavaMailSender> mailSender;
     private final String brevoApiKey;
@@ -38,10 +42,16 @@ public class EmailService {
         String text = "Your Urbancare verification Otp is: " + otp
                 + "\n\nThis Otp is valid for 5 min";
 
-        if (!brevoApiKey.isEmpty()) {
-            sendViaBrevo(toEmail, subject, text);
-        } else {
-            sendViaSmtp(toEmail, subject, text);
+        try {
+            if (!brevoApiKey.isEmpty()) {
+                sendViaBrevo(toEmail, subject, text);
+            } else {
+                sendViaSmtp(toEmail, subject, text);
+            }
+        } catch (RuntimeException e) {
+            // This line is visible in Render > Logs
+            log.error("OTP EMAIL FAILED (to={}): {}", toEmail, e.getMessage());
+            throw e;
         }
     }
 
@@ -51,6 +61,9 @@ public class EmailService {
             throw new RuntimeException("Mail is not configured");
         }
         SimpleMailMessage message = new SimpleMailMessage();
+        if (!fromEmail.isEmpty()) {
+            message.setFrom(fromEmail);
+        }
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
@@ -59,7 +72,8 @@ public class EmailService {
 
     private void sendViaBrevo(String to, String subject, String text) {
         if (fromEmail.isEmpty()) {
-            throw new RuntimeException("MAIL_FROM is not set (must be a sender verified in Brevo)");
+            throw new RuntimeException(
+                    "MAIL_FROM is not set (must be a sender verified in Brevo)");
         }
         String body = "{"
                 + "\"sender\":{\"name\":\"" + esc(fromName) + "\",\"email\":\"" + esc(fromEmail) + "\"},"
@@ -80,6 +94,7 @@ public class EmailService {
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 throw new RuntimeException("Brevo error " + res.statusCode() + ": " + res.body());
             }
+            log.info("OTP email sent via Brevo to {}", to);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Email sending interrupted", e);

@@ -1,214 +1,320 @@
 package com.urbancare.service;
 
-import org.springframework.stereotype.Service;
-
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.lang.Math;
 
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 @Service
 public class OtpService {
-	private final SecureRandom random  = new SecureRandom();
-	
-private final ConcurrentHashMap<String, String> otpStoragge = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Long> otpExpiry = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Long> resendCooldown = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Integer> otpAttempts = new ConcurrentHashMap<>();
-//Forgot Password OTP Storage
-private final ConcurrentHashMap<String, String> forgotOtpStorage = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Long> forgotOtpExpiry = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Long> forgotResendCooldown = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Integer> forgotOtpAttempts = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, String> resetTokens = new ConcurrentHashMap<>();
-private final ConcurrentHashMap<String, Long> resetTokenExpiry = new ConcurrentHashMap<>();
-   private final EmailService emailService;
-   public OtpService(EmailService emailService) {
-	   this.emailService = emailService;
-   }
 
-public String generateOtp(String email) {
-	long currentTime = System.currentTimeMillis();
-	Long lastSentTime = resendCooldown.get(email);
-	
-	if (lastSentTime != null && currentTime - lastSentTime < 30000){
-		long remainingSeconds = (long) Math.ceil(
-			    (30000 - (currentTime - lastSentTime)) / 1000.0
-			);
-		
-		throw new RuntimeException("please wait " + remainingSeconds + "seconds before requesting  another otp");
-	}
-	int number = random.nextInt(1000000);
-	String otp = String.valueOf(100000 + random.nextInt(900000));
-	otpStoragge.put(email,otp);
-	otpExpiry.put(email, System.currentTimeMillis() + (5 * 60 * 1000));
-	try {
-		emailService.sendOtpEmail(email, otp);
-		resendCooldown.put(email, System.currentTimeMillis());
-	}catch (RuntimeException e) {
-		otpStoragge.remove(email);
-		otpExpiry.remove(email);
-		throw new RuntimeException("Otp email count not be send. Please try again!", e);
-	}
-	return otp;
-	
-}
+    private static final Logger log = LoggerFactory.getLogger(OtpService.class);
 
-public boolean verifyOtp(String email, String enteredOtp) {
-	String savedOtp = otpStoragge.get(email);
-	Long expiryTime = otpExpiry.get(email);
-	if(savedOtp ==  null || expiryTime == null) {
-		return false;
-	}
-	
-	if(System.currentTimeMillis()> expiryTime) {
-		otpStoragge.remove(email);
-		otpExpiry.remove(email);
-		otpAttempts.remove(email);
-		return false;
-	}
-	int attempts = otpAttempts.getOrDefault(email, 0);
-	if(attempts >= 5) {
-		otpStoragge.remove(email);
-		otpExpiry.remove(email);
-		otpAttempts.remove(email);
-		return false;
-	}
-	if(savedOtp.equals(enteredOtp.trim())) {
-		otpStoragge.remove(email);
-		otpExpiry.remove(email);
-		otpAttempts.remove(email);
-		return true;
-	}
-	attempts++;
-	otpAttempts.put(email, attempts);
-	if (attempts >= 5) {
-        otpStoragge.remove(email);
+    private static final long COOLDOWN_MS = 30_000;          // 30 seconds
+    private static final long OTP_VALID_MS = 5 * 60_000;     // 5 minutes
+    private static final long RESET_TOKEN_VALID_MS = 10 * 60_000; // 10 minutes
+    private static final int MAX_ATTEMPTS = 5;
+
+    // Thrown when the user asks for OTP too quickly
+    public static class OtpRateLimitException extends RuntimeException {
+        public OtpRateLimitException(String message) {
+            super(message);
+        }
+    }
+
+    // Thrown when the email could not be delivered
+    public static class OtpEmailException extends RuntimeException {
+        public OtpEmailException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    private final SecureRandom random = new SecureRandom();
+    private final EmailService emailService;
+
+    // Booking / signup OTP
+    private final ConcurrentHashMap<String, String> otpStorage = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> otpExpiry = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> resendCooldown = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Integer> otpAttempts = new ConcurrentHashMap<>();
+
+    // Forgot password OTP
+    private final ConcurrentHashMap<String, String> forgotOtpStorage = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> forgotOtpExpiry = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> forgotResendCooldown = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Integer> forgotOtpAttempts = new ConcurrentHashMap<>();
+
+    // Reset password tokens
+    private final ConcurrentHashMap<String, String> resetTokens = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> resetTokenExpiry = new ConcurrentHashMap<>();
+
+    public OtpService(EmailService emailService) {
+        this.emailService = emailService;
+    }
+
+    // ---------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------
+
+    private String normalize(String email) {
+        return email == null ? "" : email.trim().toLowerCase();
+    }
+
+    private String newOtp() {
+        return String.valueOf(100000 + random.nextInt(900000));
+    }
+
+    private boolean sameOtp(String saved, String entered) {
+        if (saved == null || entered == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                saved.getBytes(StandardCharsets.UTF_8),
+                entered.trim().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void checkCooldown(ConcurrentHashMap<String, Long> cooldownMap,
+                               String email, long now) {
+
+        Long lastSent = cooldownMap.get(email);
+
+        if (lastSent != null && now - lastSent < COOLDOWN_MS) {
+            long remaining = (long) Math.ceil((COOLDOWN_MS - (now - lastSent)) / 1000.0);
+
+            throw new OtpRateLimitException(
+                    "Please wait " + remaining + " seconds before requesting another OTP.");
+        }
+    }
+
+    // Removes old expired data so memory does not keep growing
+    private void cleanup() {
+        long now = System.currentTimeMillis();
+
+        otpExpiry.entrySet().removeIf(e -> {
+            if (now > e.getValue()) {
+                otpStorage.remove(e.getKey());
+                otpAttempts.remove(e.getKey());
+                return true;
+            }
+            return false;
+        });
+
+        forgotOtpExpiry.entrySet().removeIf(e -> {
+            if (now > e.getValue()) {
+                forgotOtpStorage.remove(e.getKey());
+                forgotOtpAttempts.remove(e.getKey());
+                return true;
+            }
+            return false;
+        });
+
+        resetTokenExpiry.entrySet().removeIf(e -> {
+            if (now > e.getValue()) {
+                resetTokens.remove(e.getKey());
+                return true;
+            }
+            return false;
+        });
+
+        resendCooldown.entrySet().removeIf(e -> now - e.getValue() > COOLDOWN_MS);
+        forgotResendCooldown.entrySet().removeIf(e -> now - e.getValue() > COOLDOWN_MS);
+    }
+
+    // ---------------------------------------------------------
+    // Booking / signup OTP
+    // ---------------------------------------------------------
+
+    public String generateOtp(String rawEmail) {
+
+        cleanup();
+
+        String email = normalize(rawEmail);
+        long now = System.currentTimeMillis();
+
+        checkCooldown(resendCooldown, email, now);
+
+        String otp = newOtp();
+
+        otpStorage.put(email, otp);
+        otpExpiry.put(email, now + OTP_VALID_MS);
+        otpAttempts.remove(email);
+
+        try {
+            emailService.sendOtpEmail(email, otp);
+            resendCooldown.put(email, System.currentTimeMillis());
+
+        } catch (RuntimeException e) {
+            otpStorage.remove(email);
+            otpExpiry.remove(email);
+
+            log.error("generateOtp failed for {}: {}", email, e.getMessage());
+
+            throw new OtpEmailException(
+                    "OTP email could not be sent. Please try again later.", e);
+        }
+
+        return otp;
+    }
+
+    public boolean verifyOtp(String rawEmail, String enteredOtp) {
+
+        String email = normalize(rawEmail);
+
+        String savedOtp = otpStorage.get(email);
+        Long expiryTime = otpExpiry.get(email);
+
+        if (savedOtp == null || expiryTime == null || enteredOtp == null) {
+            return false;
+        }
+
+        if (System.currentTimeMillis() > expiryTime) {
+            clearOtp(email);
+            return false;
+        }
+
+        if (otpAttempts.getOrDefault(email, 0) >= MAX_ATTEMPTS) {
+            clearOtp(email);
+            return false;
+        }
+
+        if (sameOtp(savedOtp, enteredOtp)) {
+            clearOtp(email);
+            return true;
+        }
+
+        int attempts = otpAttempts.merge(email, 1, Integer::sum);
+
+        if (attempts >= MAX_ATTEMPTS) {
+            clearOtp(email);
+        }
+
+        return false;
+    }
+
+    private void clearOtp(String email) {
+        otpStorage.remove(email);
         otpExpiry.remove(email);
         otpAttempts.remove(email);
     }
-	return false;
-}
 
-public void generateForgotPasswordOtp(String email) {
+    // ---------------------------------------------------------
+    // Forgot password OTP
+    // ---------------------------------------------------------
 
-    long currentTime = System.currentTimeMillis();
+    public void generateForgotPasswordOtp(String rawEmail) {
 
-    Long lastSentTime = forgotResendCooldown.get(email);
+        cleanup();
 
-    if (lastSentTime != null && currentTime - lastSentTime < 30000) {
+        String email = normalize(rawEmail);
+        long now = System.currentTimeMillis();
 
-        long remainingSeconds = (long) Math.ceil(
-            (30000 - (currentTime - lastSentTime)) / 1000.0
-        );
+        checkCooldown(forgotResendCooldown, email, now);
 
-        throw new RuntimeException(
-            "Please wait " + remainingSeconds +
-            " seconds before requesting another OTP."
-        );
-    }
+        String otp = newOtp();
 
-    String otp = String.valueOf(100000 + random.nextInt(900000));
+        try {
+            emailService.sendOtpEmail(email, otp);
 
-    try {
-        emailService.sendOtpEmail(email, otp);
+        } catch (RuntimeException e) {
+            log.error("generateForgotPasswordOtp failed for {}: {}", email, e.getMessage());
 
+            throw new OtpEmailException(
+                    "OTP email could not be sent. Please try again later.", e);
+        }
+
+        // Save only after the email has really been sent
         forgotOtpStorage.put(email, otp);
-        forgotOtpExpiry.put(email, currentTime + (5 * 60 * 1000));
-        forgotResendCooldown.put(email, currentTime);
-
-    } catch (RuntimeException e) {
-        throw new RuntimeException(
-            "OTP email could not be sent. Please try again!", e
-        );
+        forgotOtpExpiry.put(email, now + OTP_VALID_MS);
+        forgotResendCooldown.put(email, now);
+        forgotOtpAttempts.remove(email);
     }
-}
-public boolean verifyForgotPasswordOtp(String email, String enteredOtp) {
 
-    String savedOtp = forgotOtpStorage.get(email);
-    Long expiryTime = forgotOtpExpiry.get(email);
+    public boolean verifyForgotPasswordOtp(String rawEmail, String enteredOtp) {
 
-    if (savedOtp == null || expiryTime == null) {
+        String email = normalize(rawEmail);
+
+        String savedOtp = forgotOtpStorage.get(email);
+        Long expiryTime = forgotOtpExpiry.get(email);
+
+        if (savedOtp == null || expiryTime == null || enteredOtp == null) {
+            return false;
+        }
+
+        if (System.currentTimeMillis() > expiryTime) {
+            clearForgotOtp(email);
+            return false;
+        }
+
+        if (forgotOtpAttempts.getOrDefault(email, 0) >= MAX_ATTEMPTS) {
+            clearForgotOtp(email);
+            return false;
+        }
+
+        if (sameOtp(savedOtp, enteredOtp)) {
+            clearForgotOtp(email);
+            return true;
+        }
+
+        int attempts = forgotOtpAttempts.merge(email, 1, Integer::sum);
+
+        if (attempts >= MAX_ATTEMPTS) {
+            clearForgotOtp(email);
+        }
+
         return false;
     }
 
-    if (System.currentTimeMillis() > expiryTime) {
-        forgotOtpStorage.remove(email);
-        forgotOtpExpiry.remove(email);
-        forgotOtpAttempts.remove(email);
-        return false;
-    }
-
-    int attempts = forgotOtpAttempts.getOrDefault(email, 0);
-
-    if (attempts >= 5) {
-        forgotOtpStorage.remove(email);
-        forgotOtpExpiry.remove(email);
-        forgotOtpAttempts.remove(email);
-        return false;
-    }
-
-    if (savedOtp.equals(enteredOtp.trim())) {
-        forgotOtpStorage.remove(email);
-        forgotOtpExpiry.remove(email);
-        forgotOtpAttempts.remove(email);
-        return true;
-    }
-
-    attempts++;
-    forgotOtpAttempts.put(email, attempts);
-
-    if (attempts >= 5) {
+    private void clearForgotOtp(String email) {
         forgotOtpStorage.remove(email);
         forgotOtpExpiry.remove(email);
         forgotOtpAttempts.remove(email);
     }
 
-    return false;
-}
-public String verifyForgotPasswordOtpAndGenerateToken(
-        String email, String enteredOtp) {
+    // ---------------------------------------------------------
+    // Reset token
+    // ---------------------------------------------------------
 
-    boolean isValid = verifyForgotPasswordOtp(email, enteredOtp);
+    public String verifyForgotPasswordOtpAndGenerateToken(
+            String rawEmail, String enteredOtp) {
 
-    if (!isValid) {
-        return null;
+        String email = normalize(rawEmail);
+
+        if (!verifyForgotPasswordOtp(email, enteredOtp)) {
+            return null;
+        }
+
+        String token = UUID.randomUUID().toString();
+
+        resetTokens.put(token, email);
+        resetTokenExpiry.put(token, System.currentTimeMillis() + RESET_TOKEN_VALID_MS);
+
+        return token;
     }
 
-    String token = java.util.UUID.randomUUID().toString();
+    public boolean validateAndConsumeResetToken(String rawEmail, String token) {
 
-    resetTokens.put(token, email);
+        if (token == null) {
+            return false;
+        }
 
-    resetTokenExpiry.put(
-        token,
-        System.currentTimeMillis() + (10 * 60 * 1000)
-    );
+        String email = normalize(rawEmail);
 
-    return token;
-}
+        String savedEmail = resetTokens.get(token);
+        Long expiry = resetTokenExpiry.get(token);
 
+        if (savedEmail == null || expiry == null) {
+            return false;
+        }
 
-public boolean validateAndConsumeResetToken(String email, String token) {
-
-    String savedEmail = resetTokens.get(token);
-    Long expiry = resetTokenExpiry.get(token);
-
-    if (savedEmail == null || expiry == null) {
-        return false;
-    }
-
-    if (!savedEmail.equals(email) ||
-        System.currentTimeMillis() > expiry) {
-
+        // Token can be used only once
         resetTokens.remove(token);
         resetTokenExpiry.remove(token);
-        return false;
+
+        return savedEmail.equals(email) && System.currentTimeMillis() <= expiry;
     }
-
-    resetTokens.remove(token);
-    resetTokenExpiry.remove(token);
-
-    return true;
-}
 }

@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -17,7 +16,6 @@ import {
 } from "lucide-react";
 
 const API_URL = `${API_BASE}/api/chat`;
-const ADMIN_ID = 7;
 
 // Format message time
 const formatTime = (date) => {
@@ -57,6 +55,7 @@ const Chat = () => {
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [adminId, setAdminId] = useState(null);
 
   // Login Authentication
   useEffect(() => {
@@ -84,14 +83,31 @@ const Chat = () => {
     }
   }, [navigate]);
 
-  // Fetch Conversation From Backend
+  // Find the support admin's id from the backend
   useEffect(() => {
     if (!user?.token) return;
+
+    axios
+      .get(`${API_URL}/admin`, {
+        headers: { Authorization: `Bearer ${user.token}` }
+      })
+      .then((response) => setAdminId(response.data.id))
+      .catch((error) =>
+        console.error(
+          "Admin not found:",
+          error.response?.data || error.message
+        )
+      );
+  }, [user]);
+
+  // Fetch Conversation From Backend
+  useEffect(() => {
+    if (!user?.token || !adminId) return;
 
     const fetchMessages = async () => {
       try {
         const response = await axios.get(
-          `${API_URL}/conversation/${ADMIN_ID}`,
+          `${API_URL}/conversation/${adminId}`,
           {
             headers: {
               Authorization: `Bearer ${user.token}`
@@ -130,11 +146,11 @@ const Chat = () => {
 
     return () => clearInterval(interval);
 
-  }, [user]);
+  }, [user, adminId]);
 
   // Send Message
   const handleSend = async () => {
-    if (!message.trim() || !user || isSending) return;
+    if (!message.trim() || !user || !adminId || isSending) return;
 
     const messageText = message.trim();
 
@@ -144,7 +160,7 @@ const Chat = () => {
       await axios.post(
         `${API_URL}/send`,
         {
-          receiverId: ADMIN_ID,
+          receiverId: adminId,
           message: messageText
         },
         {
@@ -159,7 +175,7 @@ const Chat = () => {
 
       // Fetch updated conversation
       const response = await axios.get(
-        `${API_URL}/conversation/${ADMIN_ID}`,
+        `${API_URL}/conversation/${adminId}`,
         {
           headers: {
             Authorization: `Bearer ${user.token}`
