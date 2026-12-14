@@ -1,9 +1,8 @@
-
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut, MessageSquare } from "lucide-react";
 
-const AdminSidebar = () => {
+const AdminSidebar = ({ onNavigate }) => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -35,7 +34,7 @@ const AdminSidebar = () => {
           Main Menu
         </p>
 
-        <nav className="space-y-2">
+        <nav className="space-y-2" onClick={onNavigate}>
 
           <NavLink
             to="/admin"
