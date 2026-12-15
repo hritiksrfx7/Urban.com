@@ -7,6 +7,7 @@ import { API_BASE } from "../config";
 const Address = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const emailId  = loggedInUser?.email || ""
 
   const loggedInUser = JSON.parse(
     localStorage.getItem("urbancare_user") || "null"
@@ -102,6 +103,7 @@ const Address = () => {
                       state: {
                         ...addressData,
                         customerName,
+                        emailId,
                         serviceId,
                         serviceName: service.name,
                         serviceImage: service.image,
@@ -109,6 +111,7 @@ const Address = () => {
                         selectedDate,
                         selectedTime,
                         userId: loggedInUser?.id,
+
                       },
                     });
 
