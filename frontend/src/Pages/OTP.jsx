@@ -16,6 +16,7 @@ const OTP = () => {
   const selectedDate = location.state?.selectedDate;
   const selectedTime = location.state?.selectedTime;
   const userId = location.state?.userId;
+  
 
   const loggedInUser = JSON.parse(
     localStorage.getItem("urbancare_user") || "null"
@@ -114,7 +115,7 @@ const OTP = () => {
         status: "Upcoming"
       };
 
-      console.log("Booking data:", newBooking);
+    
 
       // Step 3: Save booking
       const bookingResponse = await axios.post(
@@ -200,7 +201,7 @@ const OTP = () => {
           {/* Booking Summary */}
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg shadow-slate-200/60">
 
-            <div className="bg-gradient-to-r from-teal-900 to-teal-700 px-6 py-5">
+            <div className="bg-linear-to-r from-teal-900 to-teal-700 px-6 py-5">
               <div className="flex items-center gap-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-2xl text-white">
                   <span>▤</span>
@@ -295,7 +296,7 @@ const OTP = () => {
             </p>
 
             <p className="mt-2 font-semibold text-teal-700">
-              +91 {mobileNumber || "Mobile number"}
+               {emailId || "Email id"}
             </p>
 
             <p className="mt-6 text-sm font-semibold text-gray-700">
