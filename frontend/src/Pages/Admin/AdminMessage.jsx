@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE } from "../../config";
@@ -246,18 +245,15 @@ const AdminMessages = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7F4] p-4 pt-24 sm:p-6 lg:p-8">
+    <div>
 
       <div className="mx-auto max-w-[1500px]">
 
         {/* Heading */}
         <div className="mb-7">
 
-          <p className="text-xs font-semibold tracking-[3px] text-[#789080]">
-            URBANCARE / ADMIN PANEL
-          </p>
 
-          <h1 className="mt-3 text-3xl font-bold text-[#243B31]">
+          <h1 className="text-2xl font-bold text-[#243B31] sm:text-3xl">
             Customer Messages
           </h1>
 

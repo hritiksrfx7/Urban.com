@@ -1,8 +1,6 @@
-
 import React, { useEffect, useState } from "react";
 import {
   Search,
-  Bell,
   CalendarDays,
   Clock3,
   CheckCircle2,
@@ -89,28 +87,24 @@ const stats = [
   {
     title: "Total Bookings",
     value: totalBookings,
-    change: "+12%",
     icon: CalendarDays,
     color: "bg-green-100 text-green-700",
   },
   {
     title: "Pending Bookings",
     value: pendingBookings,
-    change: "+8%",
     icon: Clock3,
     color: "bg-amber-100 text-amber-700",
   },
   {
     title: "Completed",
     value: completedBookings,
-    change: "+14%",
     icon: CheckCircle2,
     color: "bg-green-100 text-green-700",
   },
   {
     title: "Cancelled",
     value:cancelledBookings,
-    change: "+2%",
     icon: XCircle,
     color: "bg-red-100 text-red-600",
   },
@@ -238,34 +232,10 @@ useEffect(() => {
   setCurrentPage(1);
 }, [searchTeam, selectedService, selectedStatus]);
   return (
-    <div className="min-h-screen bg-[#f5f4ef] text-[#193c32]">
+    <div className="text-[#193c32]">
 
-      {/* Top Header */}
-      <header className="mb-7 flex items-center justify-between gap-4 border-b border-gray-200 bg-white px-5 py-4">
-        <div className="flex w-full max-w-md items-center gap-3 rounded-xl border border-gray-200 px-4 py-2.5">
-          <Search size={19} className="text-gray-500" />
-          <input
-            type="text"
-            value={searchTeam}
-            onChange={(e)=>setSearchTeam(e.target.value)}
-            placeholder="Search bookings, customers..."
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
 
-        <div className="flex items-center gap-5">
-          <button className="relative">
-            <Bell size={21} />
-            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500" />
-          </button>
-
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#c6a86b] font-bold">
-            A
-          </div>
-        </div>
-      </header>
-
-      <div className="px-5 pb-8">
+      <div className="pb-8">
 
         {/* Page Heading */}
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
@@ -302,9 +272,6 @@ useEffect(() => {
                     <Icon size={23} />
                   </div>
 
-                  <span className="rounded-lg bg-green-50 px-2 py-1 text-xs font-semibold text-green-700">
-                    ↑ {stat.change}
-                  </span>
                 </div>
 
                 <p className="mt-4 text-sm text-gray-500">

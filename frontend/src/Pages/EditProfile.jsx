@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -167,7 +166,7 @@ const handleChangepassword = async ()=>{
 }
 
   return (
-    <div className="min-h-screen bg-[#F5F4F0] px-4 py-28">
+    <div className="min-h-screen bg-[#F5F4F0] px-4 py-8">
       <div className="mx-auto max-w-6xl">
 
         {/* Header */}

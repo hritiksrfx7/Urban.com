@@ -215,7 +215,7 @@ const Chat = () => {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#F5F7F4] px-3 py-5 pt-24 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F5F7F4] px-3 py-5 sm:px-6 lg:px-8">
 
       <div className="mx-auto max-w-[1450px]">
 

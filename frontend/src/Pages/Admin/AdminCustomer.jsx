@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE } from "../../config";
@@ -119,7 +118,7 @@ useEffect(() => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div>
 
       {/* Header */}
       <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">

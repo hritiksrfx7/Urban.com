@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { ChevronDown, Headphones } from "lucide-react";
 
@@ -39,7 +38,7 @@ const HelpSupport = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F7F3] pb-20 pt-24">
+    <div className="min-h-screen bg-[#F7F7F3] pb-20 pt-4">
 
       {/* Hero Section */}
       <section className="mx-auto max-w-7xl px-5">

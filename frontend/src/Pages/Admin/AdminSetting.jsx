@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE } from "../../config";
@@ -39,7 +38,7 @@ const getErrorMessage = (err, fallback) => {
   return err.message || fallback;
 };
 
-const AdminSettings = () => {
+const AdminSetting = () => {
   const [activeTab, setActiveTab] = useState("profile");
 
   const [loading, setLoading] = useState(false);
@@ -538,15 +537,12 @@ const AdminSettings = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-5 md:p-8">
+    <div>
 
       {/* HEADER */}
       <div className="mb-8">
-        <p className="text-sm font-medium text-indigo-600 mb-2">
-          ADMIN PANEL / SETTINGS
-        </p>
 
-        <h1 className="text-3xl font-bold text-slate-800">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">
           Settings
         </h1>
 
@@ -998,4 +994,4 @@ const AdminSettings = () => {
   );
 };
 
-export default AdminSettings;
+export default AdminSetting;

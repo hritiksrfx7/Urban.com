@@ -1,8 +1,10 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, Check, Clock } from "lucide-react";
 import { API_BASE } from "../config";
+
+const TIME_SLOTS = ["09:00 AM", "11:00 AM", "01:00 PM", "03:00 PM", "05:00 PM"];
 
 const Detailing = () => {
   const location = useLocation();
@@ -42,7 +44,7 @@ const Detailing = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center text-gray-500">
         Loading service...
       </div>
     );
@@ -50,13 +52,11 @@ const Detailing = () => {
 
   if (!service) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <h2 className="text-2xl font-bold text-gray-800">
-          Service Not Found
-        </h2>
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+        <h2 className="text-2xl font-bold text-gray-800">Service Not Found</h2>
         <button
-          onClick={() => navigate("/services")}
-          className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg"
+          onClick={() => navigate("/service")}
+          className="mt-4 rounded-lg bg-blue-800 px-6 py-2 text-white hover:bg-blue-900"
         >
           Back to Services
         </button>
@@ -88,100 +88,129 @@ const Detailing = () => {
       state: {
         serviceId: service.id,
         selectedTime,
-        selectedDate
-      }
+        selectedDate,
+      },
     });
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] p-8">
-      <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div className="min-h-screen bg-gray-50 pb-10">
+      <div className="mx-auto max-w-6xl px-0 sm:px-6 sm:py-8">
 
-          <div>
+        {/* Back button */}
+        <button
+          onClick={() => navigate(-1)}
+          className="mb-3 ml-4 mt-3 flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-blue-800 sm:ml-0 sm:mt-0"
+        >
+          <ArrowLeft size={18} /> Back
+        </button>
+
+        <div className="overflow-hidden bg-white shadow-sm sm:rounded-3xl sm:border sm:border-gray-100 lg:grid lg:grid-cols-2">
+
+          {/* Image */}
+          <div className="h-60 bg-gray-100 sm:h-80 lg:h-full lg:min-h-[520px]">
             {imageUrl && (
               <img
                 src={imageUrl}
                 alt={service.name}
-                className="w-full h-80 object-cover rounded-2xl"
+                className="h-full w-full object-cover"
               />
             )}
           </div>
 
-          <div className="flex flex-col justify-center">
-            <p className="text-sm text-blue-600 font-medium">
+          {/* Details */}
+          <div className="p-5 sm:p-8">
+            <p className="text-sm font-medium text-blue-800">
               Professional Home Service
             </p>
 
-            <h1 className="text-3xl font-bold mt-2">
+            <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">
               {service.name}
             </h1>
 
-            <p className="text-gray-600 mt-3">
-              {service.description}
+            <p className="mt-2 text-lg font-semibold text-blue-800">
+              From ₹{service.price}
             </p>
 
-            <p className="text-2xl font-bold mt-4">
-              ₹{service.price}
-            </p>
+            {service.description && (
+              <p className="mt-3 text-sm leading-6 text-gray-600">
+                {service.description}
+              </p>
+            )}
 
-            <h2 className="text-lg font-semibold mt-5">
-              What's Included
-            </h2>
+            {service.duration && (
+              <p className="mt-3 flex items-center gap-2 text-sm text-gray-500">
+                <Clock size={16} /> {service.duration}
+              </p>
+            )}
 
-            <ul className="mt-2 space-y-2">
-              {(service.features || []).map((feature, index) => (
-                <li key={index} className="text-gray-600">
-                  ✓ {feature}
-                </li>
-              ))}
-            </ul>
+            {/* What's included */}
+            {(service.features || []).length > 0 && (
+              <div className="mt-5 rounded-2xl bg-gray-50 p-4">
+                <h2 className="mb-3 font-semibold text-gray-900">
+                  What's Included
+                </h2>
 
-            <p className="mt-4 text-gray-600">
-              Duration: {service.duration}
-            </p>
+                <ul className="space-y-2.5">
+                  {service.features.map((feature, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-3 text-sm text-gray-700"
+                    >
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
+            {/* Date */}
             <div className="mt-6">
-              <label className="block font-medium mb-2">
+              <label className="mb-2 block text-sm font-semibold text-gray-900">
                 Select Date
               </label>
-
               <input
                 type="date"
                 value={selectedDate}
                 min={today}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full border rounded-lg p-3"
+                className="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
-            <div className="mt-4">
-              <label className="block font-medium mb-2">
+            {/* Time slots */}
+            <div className="mt-5">
+              <label className="mb-2 block text-sm font-semibold text-gray-900">
                 Select Time
               </label>
-
-              <select
-                value={selectedTime}
-                onChange={(e) => setSelectedTime(e.target.value)}
-                className="w-full border rounded-lg p-3"
-              >
-                <option value="">Choose a time slot</option>
-                <option value="09:00 AM">09:00 AM</option>
-                <option value="11:00 AM">11:00 AM</option>
-                <option value="01:00 PM">01:00 PM</option>
-                <option value="03:00 PM">03:00 PM</option>
-                <option value="05:00 PM">05:00 PM</option>
-              </select>
+              <div className="flex flex-wrap gap-2">
+                {TIME_SLOTS.map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => setSelectedTime(slot)}
+                    className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                      selectedTime === slot
+                        ? "border-blue-800 bg-blue-800 text-white"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-blue-300"
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
               onClick={handleBooking}
-              className="mt-6 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold"
+              className="mt-7 w-full rounded-xl bg-blue-800 py-3.5 font-semibold text-white shadow-lg transition hover:bg-blue-900"
             >
-              Continue to Booking →
+              Book Now →
             </button>
           </div>
-
         </div>
       </div>
     </div>

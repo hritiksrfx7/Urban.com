@@ -1,10 +1,8 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE } from "../../config";
 import {
   Search,
-  Bell,
   Plus,
   Eye,
   Pencil,
@@ -297,10 +295,10 @@ const AdminServices = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f4ef] p-6">
+    <div>
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
+      <div className="mb-6">
         <div>
           <h1 className="text-2xl font-bold text-[#193c32]">
             Services Management
@@ -311,34 +309,10 @@ const AdminServices = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <button className="relative p-3 bg-white rounded-xl shadow-sm text-[#193c32]">
-            <Bell size={20} />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full" />
-          </button>
-
-          <div className="flex items-center gap-3 bg-white p-2 rounded-xl">
-            <div className="w-9 h-9 rounded-full bg-[#193c32] text-white flex items-center justify-center font-semibold">
-              A
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-[#193c32]">
-                Admin
-              </p>
-
-              <p className="text-xs text-gray-400">
-                Administrator
-              </p>
-            </div>
-
-            <ChevronDown size={16} className="text-gray-500" />
-          </div>
-        </div>
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
         <div className="bg-white p-5 rounded-2xl shadow-sm">
           <p className="text-sm text-gray-500">Total Services</p>
@@ -376,23 +350,12 @@ const AdminServices = () => {
           </p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl shadow-sm">
-          <p className="text-sm text-gray-500">Total Bookings</p>
-
-          <h2 className="text-3xl font-bold text-[#c6a86b] mt-3">
-            --
-          </h2>
-
-          <p className="text-xs text-gray-400 mt-2">
-            Booking data not connected
-          </p>
-        </div>
       </div>
 
       {/* Services Table */}
-      <div className="bg-white rounded-2xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6">
 
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
           <div>
             <h2 className="text-lg font-bold text-[#193c32]">
               All Services

@@ -1,21 +1,30 @@
-
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 import { API_BASE } from "../config";
 
-const Services = () => {
+// Category chips (backend mein category field ho to wo use hoga, warna naam/description se match)
+const CATEGORIES = [
+  { label: "All", keywords: [] },
+  { label: "Cleaning", keywords: ["clean"] },
+  { label: "Repair", keywords: ["repair", "plumb", "electric", "appliance", "ac "] },
+  { label: "Installation", keywords: ["install", "paint", "fitting"] },
+];
+
+const Service = () => {
   const navigate = useNavigate();
 
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     axios
       .get(`${API_BASE}/api/services/all`)
       .then((response) => {
-        console.log("Services API Data:", response.data);
         setServices(Array.isArray(response.data) ? response.data : []);
       })
       .catch((err) => {
@@ -41,62 +50,69 @@ const Services = () => {
       : `${API_BASE}${image.startsWith("/") ? "" : "/"}${image}`;
   };
 
+  const filteredServices = services.filter((service) => {
+    const text = `${service.name || ""} ${service.description || ""} ${
+      service.category || ""
+    } `.toLowerCase();
+
+    const chip = CATEGORIES.find((c) => c.label === activeCategory);
+    const matchesCategory =
+      activeCategory === "All" ||
+      (service.category &&
+        service.category.toLowerCase() === activeCategory.toLowerCase()) ||
+      chip.keywords.some((k) => text.includes(k));
+
+    const matchesSearch = text.includes(search.trim().toLowerCase());
+
+    return matchesCategory && matchesSearch;
+  });
+
   return (
     <div className="min-h-screen bg-gray-50">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
 
-      {/* Hero Section */}
-      <section className="bg-[#171717] px-6 py-20 text-center">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[3px] text-green-400">
-          UrbanCare Services
-        </p>
-
-        <h1 className="text-4xl font-bold text-white md:text-5xl">
-          Professional Services
-          <span className="block text-green-400">
-            At Your Doorstep
-          </span>
-        </h1>
-
-        <p className="mx-auto mt-5 max-w-2xl text-gray-400">
-          From home cleaning to electrical repairs, get trusted
-          professionals for all your home service needs.
-        </p>
-
-        <button
-          onClick={() =>
-            document.getElementById("all-services")?.scrollIntoView({
-              behavior: "smooth",
-            })
-          }
-          className="mt-8 rounded-xl bg-green-500 px-8 py-3 font-semibold text-white transition hover:bg-green-600"
-        >
-          Explore Services
-        </button>
-      </section>
-
-      {/* Services Section */}
-      <section
-        id="all-services"
-        className="mx-auto max-w-7xl px-6 py-16"
-      >
-        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        {/* Heading */}
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-green-600">
-              What We Offer
-            </p>
-
-            <h2 className="text-3xl font-bold text-gray-900">
-              Explore Our Services
-            </h2>
-
-            <p className="mt-2 text-gray-500">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-4xl">
+              All Services
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
               Choose the right service for your home.
             </p>
           </div>
 
-          <p className="text-sm font-medium text-gray-500">
-            {services.length} Services Available
-          </p>
+          {/* Search */}
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search for a service..."
+              className="w-full rounded-full border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+        </div>
+
+        {/* Category chips */}
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.label}
+              onClick={() => setActiveCategory(cat.label)}
+              className={`shrink-0 rounded-full border px-5 py-2 text-sm font-medium transition ${
+                activeCategory === cat.label
+                  ? "border-blue-800 bg-blue-800 text-white"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-blue-300"
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
         </div>
 
         {/* Loading */}
@@ -108,117 +124,96 @@ const Services = () => {
 
         {/* Error */}
         {!loading && error && (
-          <div className="py-16 text-center text-red-500">
-            {error}
-          </div>
+          <div className="py-16 text-center text-red-500">{error}</div>
         )}
 
-        {/* Empty State */}
-        {!loading && !error && services.length === 0 && (
+        {/* Empty */}
+        {!loading && !error && filteredServices.length === 0 && (
           <div className="py-16 text-center">
             <h3 className="text-xl font-semibold text-gray-800">
               No Services Found
             </h3>
             <p className="mt-2 text-gray-500">
-              No services are currently available.
+              Try a different search or category.
             </p>
           </div>
         )}
 
-        {/* Service Cards */}
-        {!loading && !error && services.length > 0 && (
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
+        {/* Cards */}
+        {!loading && !error && filteredServices.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+            {filteredServices.map((service) => (
               <div
                 key={service.id}
-                className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl"
+                onClick={() => handleBooking(service)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
-                {/* Image */}
-                <div className="relative h-56 overflow-hidden bg-gray-100">
+                <div className="h-28 overflow-hidden bg-gray-100 sm:h-44">
                   {service.image ? (
                     <img
                       src={getImageUrl(service.image)}
                       alt={service.name}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-gray-400">
-                      No Image Available
+                    <div className="flex h-full items-center justify-center text-xs text-gray-400">
+                      No Image
                     </div>
                   )}
-
-                  <span className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 text-sm font-bold text-gray-900 shadow">
-                    ₹{service.price}
-                  </span>
                 </div>
 
-                {/* Details */}
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-gray-900">
+                <div className="flex flex-1 flex-col p-3 sm:p-4">
+                  <h3 className="truncate text-sm font-semibold text-gray-900 sm:text-base">
                     {service.name}
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-500">
-                    {service.description ||
-                      `Professional ${service.name.toLowerCase()} service`}
+                  <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+                    From{" "}
+                    <span className="font-bold text-blue-800">
+                      ₹{service.price}
+                    </span>
                   </p>
 
-                  <div className="mt-4 flex items-center gap-2 text-sm text-gray-500">
-                    <span>◷</span>
-                    <span>{service.duration || "Duration not specified"}</span>
-                  </div>
-
-                  <div className="my-5 border-t border-gray-100" />
-
-                  <h4 className="mb-3 text-sm font-semibold text-gray-800">
-                    What's Included
-                  </h4>
-
-                  <ul className="space-y-2">
-                    {(service.features || []).map((feature, index) => (
-                      <li
-                        key={index}
-                        className="flex items-start gap-2 text-sm text-gray-600"
-                      >
-                        <span className="text-green-500">✓</span>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="mt-2 hidden text-sm text-gray-500 line-clamp-2 sm:block">
+                    {service.description ||
+                      `Professional ${service.name?.toLowerCase()} service`}
+                  </p>
 
                   <button
-                    onClick={() => handleBooking(service)}
-                    className="mt-6 w-full rounded-xl bg-[#171717] py-3 font-semibold text-white transition hover:bg-green-600"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleBooking(service);
+                    }}
+                    className="mt-3 w-full rounded-lg bg-blue-800 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 sm:mt-auto sm:py-2.5 sm:text-sm"
                   >
-                    Book Service →
+                    Book Now
                   </button>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </div>
 
       {/* Bottom Banner */}
-      <section className="mx-6 mb-16 rounded-3xl bg-green-50 px-6 py-12 text-center md:mx-auto md:max-w-7xl">
-        <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">
+      <section className="mx-4 mb-12 rounded-3xl bg-blue-50 px-6 py-10 text-center sm:mx-6 md:mx-auto md:max-w-7xl">
+        <h2 className="text-xl font-bold text-gray-900 md:text-3xl">
           Need Help Choosing a Service?
         </h2>
 
-        <p className="mt-3 text-gray-600">
+        <p className="mt-2 text-sm text-gray-600">
           Our support team is here to help you find the right service.
         </p>
 
         <button
           onClick={() => navigate("/customer-support")}
-          className="mt-6 rounded-xl bg-green-600 px-7 py-3 font-semibold text-white transition hover:bg-green-700"
+          className="mt-5 rounded-xl bg-blue-800 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-900"
         >
           Contact Support
         </button>
       </section>
-
     </div>
   );
 };
 
-export default Services;
+export default Service;
