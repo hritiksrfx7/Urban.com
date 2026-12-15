@@ -24,7 +24,7 @@ const Footer = ()=>{
 
           <div>
             <h2 className="text-lg font-bold">
-              Urban Company
+              UrbanCare
             </h2>
 
             <p className="text-[10px] text-gray-400">
@@ -110,7 +110,7 @@ const Footer = ()=>{
           </Link>
 
           <p className="text-white font-medium">
-            support@urbancompany.com
+            support@urbancare.com
           </p>
 
           <p>
@@ -129,7 +129,7 @@ const Footer = ()=>{
                     items-center justify-between gap-4">
 
       <p className="text-xs text-gray-500">
-        © 2026 Urban Company. All rights reserved.
+        © 2026 UrbanCare. All rights reserved.
       </p>
 
       <div className="flex items-center gap-5
