@@ -16,6 +16,8 @@ const OTP = () => {
   const selectedDate = location.state?.selectedDate;
   const selectedTime = location.state?.selectedTime;
   const userId = location.state?.userId;
+  console.log("OTP Page Location State:", location.state);
+console.log("Email ID:", emailId);
   
 
   const loggedInUser = JSON.parse(
