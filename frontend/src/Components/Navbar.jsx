@@ -18,7 +18,6 @@ const Navbar = () => {
 
   const [scroll, setScroll] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
 
   const navigate = useNavigate();
 
@@ -203,7 +202,7 @@ const Navbar = () => {
                   scroll ? "text-white" : "text-gray-900"
                 }`}
               >
-                Urban Company
+                UrbanCare
               </h1>
 
               <p
@@ -297,7 +296,7 @@ const Navbar = () => {
 
             <Link
               to='/home'
-              className={`px-2 sm:px-4 py-2 rounded-xl
+              className={`hidden sm:block px-2 sm:px-4 py-2 rounded-xl
               text-xs sm:text-sm font-semibold
               transition-all duration-300
               ${
@@ -354,25 +353,13 @@ const Navbar = () => {
               </Link>
             )}
 
-                        {/* Hamburger (phone only) */}
-            <button
-              type="button"
-              onClick={() => setMobileMenu(!mobileMenu)}
-              aria-label="Menu"
-              className={`sm:hidden flex h-9 w-9 items-center justify-center rounded-xl text-xl transition-all duration-300 ${
-                scroll ? "bg-white/10 text-white" : "bg-gray-100 text-gray-900"
-              }`}
-            >
-              {mobileMenu ? "✕" : "☰"}
-            </button>
-
             {/* Notification bell */}
             {loggedInUser && <NotificationBell scroll={scroll} />}
 
             {/* Logged In User */}
             {loggedInUser ? (
 
-              <div className="relative ml-1">
+              <div className="relative ml-1 hidden sm:block">
 
                 <button
                   type="button"
@@ -492,59 +479,6 @@ const Navbar = () => {
 
         </div>
 
-        {/* Mobile Menu */}
-        {mobileMenu && (
-          <div className="sm:hidden mt-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-xl">
-
-            <input
-              type="text"
-              placeholder="Search services..."
-              value={searchItem}
-              onChange={(e) => setSearchItem(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-gray-400"
-            />
-
-            {searchItem && (
-              <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border bg-white">
-                {filteredServices.length > 0 ? (
-                  filteredServices.map((service) => (
-                    <div
-                      key={service.id}
-                      onClick={() => {
-                        handleServiceClick(service);
-                        setMobileMenu(false);
-                      }}
-                      className="cursor-pointer px-4 py-3 text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                      {service.name}
-                    </div>
-                  ))
-                ) : (
-                  <p className="px-4 py-3 text-sm text-gray-500">No service found</p>
-                )}
-              </div>
-            )}
-
-            <div className="mt-3 flex flex-col gap-1">
-              <Link to="/service" onClick={() => setMobileMenu(false)}
-                className="rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100">
-                Services
-              </Link>
-
-              <Link to="/mybooking" onClick={() => setMobileMenu(false)}
-                className="rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100">
-                Bookings
-              </Link>
-
-              {loggedInUser?.role === "CUSTOMER" && (
-                <Link to="/chat" onClick={() => setMobileMenu(false)}
-                  className="rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100">
-                  Chat
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
       </nav>
     </>
   )

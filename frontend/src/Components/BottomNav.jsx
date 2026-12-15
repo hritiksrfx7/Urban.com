@@ -17,20 +17,45 @@ const BottomNav = () => {
   const location = useLocation();
   const [user, setUser] = useState(getUser);
 
-  // Route badalne par ya login/logout hone par user refresh
+  // Navbar ki tarah backend se latest user (profileImage ke saath) lao
   useEffect(() => {
-    setUser(getUser());
-  }, [location.pathname]);
+    const updateUser = async () => {
+      const stored = getUser();
 
-  useEffect(() => {
-    const refresh = () => setUser(getUser());
-    window.addEventListener("storage", refresh);
-    window.addEventListener("urban-auth-change", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("urban-auth-change", refresh);
+      if (!stored) {
+        setUser(null);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/users/${stored.id}`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${stored.token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) throw new Error("Unable to fetch user details");
+
+        const data = await response.json();
+        setUser({ ...stored, ...data });
+      } catch (error) {
+        console.log("BottomNav user fetch error:", error);
+        setUser((prev) => prev || stored);
+      }
     };
-  }, []);
+
+    updateUser();
+
+    window.addEventListener("urban-auth-change", updateUser);
+    window.addEventListener("storage", updateUser);
+
+    return () => {
+      window.removeEventListener("urban-auth-change", updateUser);
+      window.removeEventListener("storage", updateUser);
+    };
+  }, [location.pathname]);
 
   const profileImageUrl = user?.profileImage
     ? user.profileImage.startsWith("http")
